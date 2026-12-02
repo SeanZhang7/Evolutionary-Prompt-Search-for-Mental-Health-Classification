@@ -1,6 +1,6 @@
 # Evolutionary Prompt Search 服务器迁移与 Codex 交接
 
-交接日期为 2026-11-25。项目用固定的 Qwen3.5-9B checkpoint 做文本分类和候选生成，两种用途各自使用推理配置。当前工作重点是 **DepSign 三分类的全组件错例反馈进化**。这项扩展待实现。代码和汇总结果的交接基线为 `main` 上的 `a6a774a`（`server transfer`）。
+交接日期为 2026-11-25。项目用固定的 Qwen3.5-9B checkpoint 做文本分类和候选生成，两种用途各自使用推理配置。当前工作重点是 **DepSign 三分类的全组件错例反馈进化**。代码和历史汇总结果的交接基线为 `main` 上的 `a6a774a`（`server transfer`）。
 
 ## 新对话从这里开始
 
@@ -10,11 +10,11 @@
 
 ## 当前要接着做的任务
 
-用户最后要求“做包括所有 component 的进化”，指刚完成的 G12 错例反馈实验。把错例反馈从只改 `instruction` 扩展到同一个个体的 **`task_definition`、`label_definition`、`instruction`**。项目已有按父代混淆矩阵编辑这三个组件的 GA，可复用它的组合、校验和报告。逐条错例反馈与三组件编辑的接入尚未开始。
+用户最后要求“做包括所有 component 的进化”，指刚完成的 G12 错例反馈实验。把错例反馈从只改 `instruction` 扩展到同一个个体的 **`task_definition`、`label_definition`、`instruction`**。新入口见 [全组件错例反馈实验](experiment/README.md#evolve-all-three-components-using-search-mistakes)。
 
 1. **复用现有三分类初始文件。** `prompts/depsign/components/three_class/` 下三个 JSON 提供任务定义、标签定义与示例、初始指令。每个候选是一套完整组合，在同一个 `dev_100.tsv` 上评分。标签键、评估数据的真实标签、输出约定和 few-shot 的文本、标签、ID、顺序固定。
 2. **把父代错例接入组件编辑。** 现有反馈实验从父代在搜索集的预测中抽最多 3 条错例，每个真实类别最多 1 条，向本地 Qwen 提供截短文本、真实标签和预测标签。借用这个上限与采样逻辑。三个组件都要能得到有针对性的编辑。标签定义沿用 creative operator 的研究设定，允许根据错例调整或重写判定规则，保留输出类别键。编辑结果的成因和语义质量仍需要验证。
-3. **用完整组合做精英保留。** 以搜索集 macro-F1 对父代和有效子代统一排序，保留前 N，同分按创建顺序。按完整组合精确去重。参考 G12 方法，固定代数并报告全部种子，画每代实际保留种群的 best 和 mean macro-F1，记录有效新子代数、失败和实际模型调用次数。理想走势是两条曲线总体上升、允许短平台、后期趋稳。已有 G12 分析用 G9–G12 两条线的变化范围各 ≤0.005，且末三代每代有新子代完成评估，作为平台判据。
+3. **比较两种留存规则。** 两组按完整组合精确去重。一组按搜索集 macro-F1 保留前 N。多样性组保留分数最高的 N−1 个，再在符合均分下限的候选里用预测分歧和三个组件的措辞距离选最后一个。两组使用相同初始组合、搜索帖、种子和提案预算。逐代报告实际保留种群的 best、mean、预测分歧、各组件多样性，以及有效、失败和重复提案。已有 G12 分析用 G9–G12 两条线的变化范围各 ≤0.005，且末三代每代有新子代完成评估，作为平台判据。
 4. **先小规模验证，再固定正式比较设置。** 检查三个字段均可变化、few-shot 完全相同、错例只来自搜索集，验证组合评分、去重与留存。需要把组件编辑方式、父代选择、请求数、种群大小和种子写入新运行配置。若想量化扩展到三组件本身的效果，尽量与 instruction-only 对照匹配初始组合、搜索样本、种子和提案预算，同时报告生成请求数差异。此前用过 11、29、47 三个种子。
 5. **冻结后做额外评估。** `dev_100` 同时提供错例和搜索分数，因此其 F1 衡量优化过程。冻结胜出组合后再用另外 300 条开发帖评估，确认数据的标签和错例只用于最终评分。这 300 条与当前搜索集、few-shot 和已知 smoke 样本分开，但来自此前项目曾用过的清洗开发集。正式 test 成绩仍待单独验证。
 
@@ -53,7 +53,7 @@ G4 和 G12 的错例反馈搜索都已完成并冻结胜出者。这两组的 30
 | 路径 | 什么时候需要 |
 |---|---|
 | `LLM/Qwen3.5-9B/` | 本地 tokenizer 准备检查和推理，约 19 GiB。复制完整目录，包括模型分片、索引和 tokenizer 文件 |
-| `data/processed/depsign/dev_100.tsv`、`dev_100.manifest.json`、`dev_v1/dev_clean.tsv` | 恢复相同搜索和确认划分，三者都需要。DepSign 搜索集为 41／51／8，抽样种子 1729 |
+| `data/processed/depsign/dev_100.tsv`、`dev_100.manifest.json`、`dev_v1/dev_clean.tsv`、`dev_v1/summary.json` | 恢复相同搜索和确认划分。清洗清单用于验证 `dev_clean.tsv`。DepSign 搜索集为 41／51／8，抽样种子 1729 |
 | `experiment/runs/` | 保留冻结配置、历史预测和实验续跑，约 14 MiB。尤其保留 `instruction_suite/`、`feedback_suite/`、`feedback_g12/`、`components_elite_g4/` |
 | `data/processed/depsign/component_ga_runs/`、`data/processed/depsign/ga_runs/` | 追溯历史实验。组件对照脚本默认读取其中的 `component_ga_runs/three_class_20261125T012800064686Z/performance.json` |
 | `data/processed/dreaddit/dre_dev_100.tsv` 和对应 `.manifest.json` | 继续 Dreaddit 或 DepSign＋Dreaddit 双目标搜索。Dreaddit 样本来自 train，0／1 为 47／53 |
@@ -66,6 +66,7 @@ rsync -avR ./CODEX_HANDOFF.md ./LLM/Qwen3.5-9B/ \
   ./data/processed/depsign/dev_100.tsv \
   ./data/processed/depsign/dev_100.manifest.json \
   ./data/processed/depsign/dev_v1/dev_clean.tsv \
+  ./data/processed/depsign/dev_v1/summary.json \
   ./experiment/runs/ \
   new-host:~/Evolutionary-Prompt-Search-for-Mental-Health-Classification/
 ```

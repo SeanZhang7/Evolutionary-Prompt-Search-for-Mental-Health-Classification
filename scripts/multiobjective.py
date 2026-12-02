@@ -1,7 +1,7 @@
-"""NSGA-II rank/crowding selection for two maximized task macro-F1 values.
+"""NSGA-II rank/crowding selection for maximized objectives in [0, 1].
 
 Reference: https://pymoo.org/algorithms/moo/nsga2.html
-No scalarized fitness or text similarity is used in selection.
+Joint search uses DepSign and Dreaddit task macro-F1 by default.
 """
 
 import math
@@ -10,28 +10,28 @@ import random
 TASKS = ("depsign", "dreaddit")
 
 
-def dominates(a, b):
-    return all(a[t] >= b[t] for t in TASKS) and any(a[t] > b[t] for t in TASKS)
+def dominates(a, b, objectives=TASKS):
+    return all(a[t] >= b[t] for t in objectives) and any(a[t] > b[t] for t in objectives)
 
 
-def rank_and_crowding(population):
+def rank_and_crowding(population, objectives=TASKS):
     """Return fronts of indices and per-index ranks/distances without mutating individuals."""
     if len({p["id"] for p in population}) != len(population):
         raise ValueError("Duplicate individual IDs")
     for item in population:
-        if (set(item["fitness"]) != set(TASKS)
+        if (set(item["fitness"]) != set(objectives)
                 or any(not math.isfinite(item["fitness"][t]) or not 0 <= item["fitness"][t] <= 1
-                       for t in TASKS)):
-            raise ValueError("Require two finite task fitness values in [0, 1]")
+                       for t in objectives)):
+            raise ValueError("Require finite values in [0, 1] for all specified objectives")
     dominated = [[] for _ in population]
     counts = [0] * len(population)
     for i in range(len(population)):
         for j in range(i + 1, len(population)):
             a, b = population[i]["fitness"], population[j]["fitness"]
-            if dominates(a, b):
+            if dominates(a, b, objectives):
                 dominated[i].append(j)
                 counts[j] += 1
-            elif dominates(b, a):
+            elif dominates(b, a, objectives):
                 dominated[j].append(i)
                 counts[i] += 1
     fronts, rank = [], {}
@@ -50,7 +50,7 @@ def rank_and_crowding(population):
         front = following
     distance = {i: 0.0 for i in range(len(population))}
     for front in fronts:
-        for task in TASKS:
+        for task in objectives:
             ordered = sorted(front, key=lambda i: (population[i]["fitness"][task],
                                                   population[i]["creation_order"]))
             low, high = (population[ordered[k]]["fitness"][task] for k in (0, -1))
@@ -93,12 +93,17 @@ def select_survivors(population, count):
     if type(count) is not int or not 1 <= count <= len(unique):
         raise ValueError("Not enough unique candidates for survivor count")
     fronts, _, distances = rank_and_crowding(unique)
+    return [unique[i] for i in survivor_indices(unique, count, fronts, distances)]
+
+
+def survivor_indices(population, count, fronts, distances):
+    """Keep whole fronts, splitting the last one by crowding and creation order."""
     selected = []
     for front in fronts:
         remaining = count - len(selected)
         if len(front) > remaining:
-            front = sorted(front, key=lambda i: (-distances[i], unique[i]["creation_order"]))[:remaining]
-        selected.extend(unique[i] for i in front)
+            front = sorted(front, key=lambda i: (-distances[i], population[i]["creation_order"]))[:remaining]
+        selected.extend(front)
         if len(selected) == count:
             break
     return selected

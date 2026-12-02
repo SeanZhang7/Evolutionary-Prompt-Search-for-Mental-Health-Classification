@@ -31,6 +31,11 @@
 
 # local testing
 /tests
+/experiment/*
+!/experiment/matched_*.py
+!/experiment/test_matched_*.py
+!/experiment/matched_narval.sbatch
+!/experiment/submit_matched.sh
 
 # LLM
 /LLM

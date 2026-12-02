@@ -46,6 +46,26 @@ PROMPT_SEARCH_CONTEXT_TOKENS=8192 python -B experiment/confirm_components.py \
 
 The archived tournament report is needed locally for this last comparison. Its first four generations serve as the reference. The script checks input hashes, original and effective settings, and how well the first common generation reproduces.
 
+## Evolve all three components using search mistakes
+
+The component feedback experiment uses one critique request and one joint JSON edit per surviving parent and generation. The critique receives up to three search-set mistakes, at most one per gold class. The edit can revise the task definition, the label definitions and the instruction together. Label keys, output requirements and few-shot examples are fixed. Each unique combination is scored on the search split. Both arms start with the same full prompts and use the same search posts, seeds and proposal slots. Identical requests share cached scores or responses, and run records distinguish logical and actual requests.
+
+- **Fitness-only elite retention** keeps the highest-scoring N parents or children. Earlier creation breaks ties.
+- **Diversity-aware retention** keeps the highest-scoring N−1. For the last slot it maximizes minimum distance to that core among candidates that preserve the previous generation's mean and stay within 0.01 macro-F1 of the best available mean. Distance weights valid prediction disagreement at 70% and mean word n-gram Jaccard distance across the three components at 30%. An invalid label contributes zero to disagreement. The unmodified elite choice is always eligible. This bounded novelty rule draws on the idea of combining behavioral diversity and fitness. [Lehman and Stanley, GECCO 2011](https://dl.acm.org/doi/10.1145/2001576.2001606)
+
+```bash
+export PROMPT_SEARCH_CONTEXT_TOKENS=8192
+run_dir=experiment/runs/component_diversity_g12
+python -B experiment/component_feedback.py --stage prepare --output "$run_dir"
+python -B experiment/component_feedback.py --stage search --output "$run_dir"
+python -B experiment/curve_report.py --arm component_comparison --suite "$run_dir" --output "$run_dir/plots"
+python -B experiment/component_feedback.py --stage confirm --output "$run_dir"
+```
+
+Preparation uses local data and the tokenizer. Search requires the local vLLM service and freezes the G0 and final search winners before confirmation. Confirmation scores these combinations on 300 disjoint development posts and reports paired differences from G0 and between arms. Use a fresh directory and the same overrides for each pilot stage, for example `--population 3 --generations 1 --seeds 11 --search-size 12 --confirmation-size 12`. Run pilot search and plotting first, and reserve confirmation scoring for the formal run.
+
+The retention rules make nondecreasing fitness a property of selection. Assess progress from actual gains, strictly improved best scores and unique evaluated offspring. The earlier plateau convention applies to each seed independently. It requires a G9–G12 range of at most 0.005 for both fitness series and a newly evaluated child in each of G10–G12. Compare prediction disagreement and the wording distance and distinct values of each component for every retained generation. Lexical difference measures wording overlap. The rendered starting template differs from the older instruction-only template, so those prior curves provide historical context.
+
 ## Learn from search mistakes
 
 The supplementary arm uses two calls per valid editing attempt. Qwen first critiques a parent using up to three labeled mistakes from that parent's search predictions. A separate request rewrites the instruction. Only the resulting instruction reaches the classifier. The same five starting prompts, generation count, seeds and classifier budget permit a paired comparison with GA elite. The extra critic, use of labeled error cases and one-parent editing are part of this method. [ProTeGi paper](https://aclanthology.org/2023.emnlp-main.494/)
@@ -92,3 +112,19 @@ python -B experiment/extend_feedback.py --stage confirm
 Preparation verifies the saved scores, parent order and model settings offline. Search resumes in `experiment/runs/feedback_g12/`. The plot and per-generation values go to `experiment/results/feedback_curve_g12.png` and `feedback_curve_g12.json` in the same directory. For each seed, the predeclared late-plateau criterion requires a G9–G12 range of at most **0.005 macro-F1** for both retained best and retained mean, plus at least one unique, valid child evaluated in each of G10, G11 and G12.
 
 Confirmation compares the frozen G12, G4 and initial winners on the same 300 separate development posts. Paired differences and intervals are saved in `experiment/runs/feedback_g12/confirmation.json`.
+
+## Matched DepSign experiment with 512-token error excerpts
+
+Both label modes share 100 search posts and 300 separate development confirmation posts. Within each mode the 19 arms and seeds 11, 29 and 47 share ten complete starting prompts. A search evaluates ten rounds of ten proposal slots. The protocol records each arm's parent and survivor rules. The seven three-component Pareto arms maximize Macro-F1 and mean distance to the three nearest other candidates in the scored parent/offspring pool. They compare TF-IDF, symmetric sentence BLEU, prediction disagreement, Jaccard, and the three 50:50 prediction/text mixtures. Both error-feedback arms sample at most one misclassification per mapped class and preserve the original post length, excerpt length and truncation flag.
+
+Use an absolute private scratch directory. The Narval commands below use the prepared GPU virtual environment from the project parent directory. Preparation validates both datasets and renders all initial classification requests locally.
+
+```bash
+module load python/3.14.2 cuda/13.2 opencv/4.14.0
+export PROMPT_SEARCH_CONTEXT_TOKENS=8192 PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1
+run_dir="/lustre07/scratch/$USER/depsign_matched_g10_512_20261129"
+../.prompt-search-narval-gpu/bin/python -B experiment/matched_search.py --stage prepare --output "$run_dir"
+bash experiment/submit_matched.sh --output "$run_dir"
+```
+
+The array covers 114 trajectories at up to six concurrent GPUs. Its dependent job freezes both winner lists, scores the all-generation Macro-F1 champions and matched G0 champions, and writes `results.md`. Each task directory holds `protocol.json`, generation checkpoints under `arms/`, `curves.json`, curve figures, and `confirmation.json` with paired comparisons. The submitter records scheduler IDs under `slurm/attempt-*/`. Use the same submission command with `--resume` after a failed allocation to submit only unfinished work. The `pending` CLI stage lists unfinished shard indices.
