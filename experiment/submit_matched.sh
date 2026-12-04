@@ -3,13 +3,17 @@ set -eo pipefail
 shopt -s inherit_errexit
 umask 077
 usage() {
-    echo "Usage: $0 --output /absolute/path/to/prepared/scratch/run [--resume]" >&2
+    echo "Usage: $0 --output /absolute/path/to/prepared/scratch/run [--max-num-seqs 1|8] [--resume]" >&2
 }
 output=
 resume=false
+max_num_seqs=1
 while (( $# )); do
     case "$1" in
         --output) (( $# >= 2 )) || { usage; exit 2; }; output=$2; shift 2 ;;
+        --max-num-seqs)
+            [[ ${2:-} == 1 || ${2:-} == 8 ]] || { usage; exit 2; }
+            max_num_seqs=$2; shift 2 ;;
         --resume) resume=true; shift ;;
         *) usage; exit 2 ;;
     esac
@@ -100,7 +104,7 @@ submit_job() {
     record_id "$round/$stage.intent" "$name"
     # --chdir and --output make calls independent of the submitter's current directory.
     if ! result=$(sbatch --parsable --chdir="$repo" --job-name="$name" "$@" \
-                  "$repo/experiment/matched_narval.sbatch" "$repo" "$output" "$stage" \
+                  "$repo/experiment/matched_narval.sbatch" "$repo" "$output" "$stage" "$max_num_seqs" \
                   2>"$round/$stage.sbatch-stderr"); then
         cat "$round/$stage.sbatch-stderr" >&2
         # These are explicit controller rejections. Transport failures are
@@ -121,11 +125,22 @@ submit_job() {
     printf '%s\n' "$id"
 }
 
+# The pending check validates the requested width against both frozen protocols,
+# including when an interrupted submission only needs its finalizer.
+module load python/3.14.2 cuda/13.2 opencv/4.14.0
+runtime=${MATCHED_RUNTIME:-"$(dirname -- "$repo")/.prompt-search-narval-gpu"}
+indices=$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 "$runtime/bin/python" -B experiment/matched_search.py \
+          --stage pending --output "$output" --max-num-seqs "$max_num_seqs")
+if [[ "$max_num_seqs" == 8 ]]; then
+    array_limit=24
+    search_time=02:00:00
+    finish_time=03:00:00
+else
+    array_limit=6
+    search_time=04:00:00
+    finish_time=06:00:00
+fi
 if [[ -z "$search_id" ]]; then
-    module load python/3.14.2 cuda/13.2 opencv/4.14.0
-    runtime=${MATCHED_RUNTIME:-"$(dirname -- "$repo")/.prompt-search-narval-gpu"}
-    indices=$(cd "$repo" && PYTHONDONTWRITEBYTECODE=1 "$runtime/bin/python" -B experiment/matched_search.py \
-              --stage pending --output "$output")
     printf '%s\n' "$indices" > "$round/indices"
     if [[ -z "$indices" ]]; then
         search_id=skip
@@ -135,7 +150,7 @@ if [[ -z "$search_id" ]]; then
         if [[ "$indices" == "$(seq -s , 0 113)" ]]; then
             indices=0-113
         fi
-        search_id=$(submit_job search --array="${indices}%6" --time=04:00:00 \
+        search_id=$(submit_job search --array="${indices}%${array_limit}" --time="$search_time" \
                     --output="$control/search-%A_%a.log" --open-mode=append)
         echo "Submitted search array $search_id."
     fi
@@ -144,6 +159,6 @@ dependency=()
 if [[ "$search_id" != skip ]]; then
     dependency=(--dependency="afterok:$search_id" --kill-on-invalid-dep=yes)
 fi
-finish_id=$(submit_job finish "${dependency[@]}" --time=06:00:00 \
+finish_id=$(submit_job finish "${dependency[@]}" --time="$finish_time" \
             --output="$control/finish-%j.log" --open-mode=append)
 echo "Submitted finalizer $finish_id. Logs and allocation IDs: $round"

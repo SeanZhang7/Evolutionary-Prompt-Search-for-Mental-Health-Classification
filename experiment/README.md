@@ -122,9 +122,11 @@ Use an absolute private scratch directory. The Narval commands below use the pre
 ```bash
 module load python/3.14.2 cuda/13.2 opencv/4.14.0
 export PROMPT_SEARCH_CONTEXT_TOKENS=8192 PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1
-run_dir="/lustre07/scratch/$USER/depsign_matched_g10_512_20261129"
-../.prompt-search-narval-gpu/bin/python -B experiment/matched_search.py --stage prepare --output "$run_dir"
-bash experiment/submit_matched.sh --output "$run_dir"
+run_dir="/lustre07/scratch/$USER/depsign_matched_g10_512_seqs8_20261204"
+../.prompt-search-narval-gpu/bin/python -B experiment/matched_search.py --stage prepare --max-num-seqs 8 --output "$run_dir"
+bash experiment/submit_matched.sh --output "$run_dir" --max-num-seqs 8
 ```
 
-The array covers 114 trajectories at up to six concurrent GPUs. Its dependent job freezes both winner lists, scores the all-generation Macro-F1 champions and matched G0 champions, and writes `results.md`. Each task directory holds `protocol.json`, generation checkpoints under `arms/`, `curves.json`, curve figures, and `confirmation.json` with paired comparisons. The submitter records scheduler IDs under `slurm/attempt-*/`. Use the same submission command with `--resume` after a failed allocation to submit only unfinished work. The `pending` CLI stage lists unfinished shard indices.
+The formal run uses up to eight independent post classifications per GPU in both search and confirmation. Both protocols pin this width. Use a separate output directory for each concurrency setting.
+
+The 8-way run schedules up to 24 of its 114 trajectories concurrently, with a two-hour limit per search task and a three-hour limit for the finalizer. Its dependent job freezes both winner lists, scores the all-generation Macro-F1 champions and matched G0 champions, and writes `results.md`. Each task directory holds `protocol.json`, generation checkpoints under `arms/`, `curves.json`, curve figures, and `confirmation.json` with paired comparisons. The submitter records scheduler IDs under `slurm/attempt-*/`. Use the same submission command with `--resume` after a failed allocation to submit only unfinished work. The `pending` CLI stage lists unfinished shard indices when given the run's `--max-num-seqs` value.

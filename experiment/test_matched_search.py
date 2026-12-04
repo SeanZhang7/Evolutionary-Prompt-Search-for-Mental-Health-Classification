@@ -117,12 +117,16 @@ class MatchedSearchTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             studies = {m: synthetic_study(root, m, arms, seeds) for m in runner.MODES}
-            self.enterContext(patch.object(runner, "Study", side_effect=lambda path, mode: studies[mode]))
+            def study_for_mode(path, mode, max_num_seqs):
+                self.assertEqual(max_num_seqs, 8)
+                return studies[mode]
+            self.enterContext(patch.object(runner, "Study", side_effect=study_for_mode))
             self.enterContext(patch.object(runner.os, "umask"))
             self.enterContext(redirect_stdout(StringIO()))
 
             def cli(stage, *options):
-                with patch.object(sys, "argv", ["matched_search", "--output", str(root), "--stage", stage, *options]):
+                with patch.object(sys, "argv", ["matched_search", "--output", str(root), "--max-num-seqs", "8",
+                                                "--stage", stage, *options]):
                     runner.main()
 
             mode, arm, seed = "binary", arms[0], seeds[0]

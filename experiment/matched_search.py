@@ -26,6 +26,8 @@ MODES = ("binary", "three_class")
 SEEDS = (11, 29, 47)
 POPULATION = 10
 GENERATIONS = 10
+# Client concurrency for each supported vLLM active-sequence limit.
+CLASSIFICATION_WORKERS = {1: 2, 8: 8}
 
 
 @dataclass(frozen=True)
@@ -92,10 +94,10 @@ def parent_roles(arm, parents, seed, generation):
 
 
 class Study:
-    def __init__(self, output, mode):
+    def __init__(self, output, mode, max_num_seqs=1):
         self.directory = Path(output) / mode
         self.directory.mkdir(parents=True, exist_ok=True)
-        self.evaluation = Evaluation(mode, 100, 300, 20261125, workers=2)
+        self.evaluation = Evaluation(mode, 100, 300, 20261125, workers=CLASSIFICATION_WORKERS[max_num_seqs])
         e = self.evaluation
         config = search.read(ROOT / "configs/experiment_v1.json")
         fields = config["component_search"]
@@ -130,7 +132,8 @@ class Study:
                               else "instruction_ga_wheel_elite") for name, spec in ARMS.items()}
         comparators["instruction_ga_wheel_elite"] = None
         comparators["component_ga_wheel_elite"] = "instruction_ga_wheel_elite"
-        protocol.update(schema=2, arms=list(ARMS), arm_settings={k: asdict(a) for k, a in ARMS.items()},
+        protocol.update(schema=2, max_num_seqs=max_num_seqs,
+                        arms=list(ARMS), arm_settings={k: asdict(a) for k, a in ARMS.items()},
                         comparators=comparators, initial_combinations=hashes,
                         fixed_context_sha256=cp.fingerprint(self.fixed), excerpt_tokens=EXCERPT_TOKENS,
                         initial_selection="Ten ordered complete component prompts shared by every arm",
@@ -304,6 +307,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", choices=("prepare", "pending", "search", "freeze", "confirm", "report"), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-num-seqs", type=int, choices=tuple(CLASSIFICATION_WORKERS), default=1,
+                        help="vLLM active-sequence limit for search and confirmation (1 or 8)")
     parser.add_argument("--index", type=int, choices=range(len(SHARDS)), metavar="0..113")
     parser.add_argument("--mode", choices=MODES)
     parser.add_argument("--arm", choices=ARMS)
@@ -322,6 +327,9 @@ def main():
     if args.stage == "pending":
         missing = []
         protocols = {mode: search.read(output / mode / "protocol.json") for mode in MODES}
+        for mode, protocol in protocols.items():
+            if protocol.get("max_num_seqs", 1) != args.max_num_seqs:
+                raise ValueError(f"Requested --max-num-seqs differs from the frozen {mode} protocol")
         for i, (mode, arm, seed) in enumerate(SHARDS):
             path = output / mode / "arms" / arm / f"{seed}.json"
             state = search.read(path) if path.is_file() else {}
@@ -334,14 +342,14 @@ def main():
     ev.BASE_URL = os.environ.get("PROMPT_SEARCH_BASE_URL", ev.BASE_URL)
     if args.stage == "search":
         mode, arm, seed = SHARDS[args.index] if args.index is not None else selectors
-        study = Study(output, mode)
+        study = Study(output, mode, args.max_num_seqs)
         study.preflight()
         evolve(study, arm, seed)
         return
     if args.stage == "report":
         print(matched_report.report(output))
         return
-    studies = [Study(output, mode) for mode in MODES]
+    studies = [Study(output, mode, args.max_num_seqs) for mode in MODES]
     for split in ("search", "confirmation"):
         if studies[0].protocol["manifest"][split]["ids"] != studies[1].protocol["manifest"][split]["ids"]:
             raise ValueError(f"Binary and three-class {split} post IDs differ")
