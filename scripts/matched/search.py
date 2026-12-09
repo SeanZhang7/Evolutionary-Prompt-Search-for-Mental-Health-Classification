@@ -11,10 +11,10 @@ import random
 import sys
 from time import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from experiment import operators
-from experiment.evaluation import Evaluation
+from scripts.matched import operators
+from scripts.matched.evaluation import Evaluation
 from scripts import depsign_evaluator as ev, qwen_client
 from scripts.run_ga import select_survivors
 
@@ -56,7 +56,7 @@ def protocol_for(args, evaluation, server):
         "sampling": "One generation call per target slot, equal generation settings for every arm",
         "duplicate_policy": "Exact stripped text within each arm, skip duplicate without replacement",
         "source_hashes": {name: ev.digest((ROOT / name).read_bytes()) for name in
-                          ("experiment/search.py", "experiment/evaluation.py", "experiment/operators.py",
+                          ("scripts/matched/search.py", "scripts/matched/evaluation.py", "scripts/matched/operators.py",
                            "scripts/depsign_evaluator.py", "scripts/qwen_client.py", "scripts/run_ga.py")},
         "model_metadata": {name: ev.digest((model / name).read_bytes()) for name in
                            ("tokenizer.json", "tokenizer_config.json", "chat_template.jinja", "config.json",
@@ -256,7 +256,7 @@ def run(args, output):
         for arm in ARMS:
             search_arm(suite, arm, seed, only_init=args.stage == "init")
     if args.stage == "all":
-        from experiment.confirm import confirm_suite
+        from scripts.matched.confirm import confirm_suite
         confirm_suite(output, evaluation, protocol)
 
 

@@ -15,8 +15,19 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd -- "$project_dir"
 model_dir="$project_dir/LLM/Qwen3.5-9B"
 context_tokens="${PROMPT_SEARCH_CONTEXT_TOKENS:-2048}"
+port="${PROMPT_SEARCH_PORT:-8000}"
+max_seqs="${PROMPT_SEARCH_MAX_NUM_SEQS:-1}"
+gpu="${CUDA_VISIBLE_DEVICES-0}"
 if [[ ! "$context_tokens" =~ ^[1-9][0-9]*$ ]]; then
   echo "PROMPT_SEARCH_CONTEXT_TOKENS must be a positive integer." >&2
+  exit 2
+fi
+if [[ ! "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
+  echo "PROMPT_SEARCH_PORT must be between 1 and 65535." >&2
+  exit 2
+fi
+if [[ ! "$max_seqs" =~ ^[1-9][0-9]*$ ]]; then
+  echo "PROMPT_SEARCH_MAX_NUM_SEQS must be a positive integer." >&2
   exit 2
 fi
 
@@ -45,14 +56,14 @@ if [[ ! -f "$model_dir/config.json" ]]; then
 fi
 
 server_command=(
-  env CUDA_VISIBLE_DEVICES=0 "$CONDA_PREFIX/bin/vllm" serve "$model_dir"
+  env CUDA_VISIBLE_DEVICES="$gpu" "$CONDA_PREFIX/bin/vllm" serve "$model_dir"
   --served-model-name qwen35-9b
   --host 127.0.0.1
-  --port 8000
+  --port "$port"
   --dtype bfloat16
   --tensor-parallel-size 1
   --max-model-len "$context_tokens"
-  --max-num-seqs 1
+  --max-num-seqs "$max_seqs"
   --gpu-memory-utilization 0.90
   --language-model-only
   --enforce-eager
@@ -68,5 +79,5 @@ if [[ "${1:-}" == --dry-run ]]; then
   printf '\n'
   exit 0
 fi
-echo "Starting http://127.0.0.1:8000 on GPU 0; press Ctrl+C to stop."
+echo "Starting http://127.0.0.1:$port with CUDA_VISIBLE_DEVICES=$gpu; press Ctrl+C to stop."
 exec "${server_command[@]}"

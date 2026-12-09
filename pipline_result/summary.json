@@ -1,0 +1,855 @@
+{
+  "task": "depsign",
+  "label_mode": "three_class",
+  "method": "component_feedback",
+  "seeds": [
+    11,
+    29,
+    47
+  ],
+  "source_run": "reproduce_three_class_component_feedback",
+  "protocol_hash": "201b3dea4a09d6f21afc2c3316be25041210f49523219ae7ae6fcae87e322598",
+  "search_posts": 100,
+  "confirmation_posts": 300,
+  "scope": "Development confirmation, disjoint from all dev_100 and the few-shot/known smoke posts by PID and stripped text. Earlier full-dev use means it is not a previously unseen benchmark test.",
+  "population": 10,
+  "generations_after_initialization": 10,
+  "selection": "Highest search macro-F1 across G0 through the final generation, earliest creation order on ties.",
+  "similarity": "Word unigram/bigram TF-IDF cosine for each incumbent label definition against its G0 wording. IDF uses the 30 editable G0 component documents; comparisons exclude labels and fixed examples.",
+  "initial": {
+    "winner": {
+      "arm": "G0",
+      "seed": 11,
+      "id": "g0_7",
+      "generation": 0,
+      "creation_order": 6,
+      "macro_f1": 0.403698380760755,
+      "components": {
+        "task_definition": "Classify texts' labels.",
+        "label_definition": {
+          "not_depression": "if the text reflect one of the following mannerism:\n  • If the statements have only one or two lines about irrelevant topics.\n  • If the statements reflect momentary feelings of present situation.\n  • If the statements are about asking questions about any or medication\n  • If the statement is about ask/seek help for friend’s difficulties",
+          "moderate": "if the text falls under these conditions:\n  • If the statements reflect change in feelings (feeling low for some time and feeling better for some time).\n  • If the statement shows that they aren’t feeling completely immersed in any situations\n  • If the statements show that they have hope for life.",
+          "severe": "if the text have one of the following scenarios:\n  • If the statements express more than one disorder conditions.\n  • If the statements explain about history of suicide attempts."
+        },
+        "instruction": "Identify the two most plausible labels, then compare them directly. Locate the distinction in their supplied definitions that matters most for this post, and decide which side the text supports. If that distinction remains unresolved, revisit the remaining label rather than inventing a tie-breaking diagnostic rule. Return only your final label."
+      },
+      "combination_sha256": "45f79205434fd62af8e98ca7e79f3c7ab61e4849836b0b29b927249731ffa4b9"
+    },
+    "confirmation": {
+      "n": 300,
+      "macro_f1": 0.3509977446560281,
+      "per_class": {
+        "not_depression": {
+          "precision": 0.6173913043478261,
+          "recall": 0.5819672131147541,
+          "f1": 0.5991561181434599,
+          "support": 122
+        },
+        "moderate": {
+          "precision": 0.5961538461538461,
+          "recall": 0.2012987012987013,
+          "f1": 0.30097087378640774,
+          "support": 154
+        },
+        "severe": {
+          "precision": 0.09022556390977443,
+          "recall": 0.5,
+          "f1": 0.15286624203821655,
+          "support": 24
+        }
+      },
+      "invalid_output_count": 0,
+      "invalid_output_rate": 0.0,
+      "valid_output_coverage": 1.0,
+      "request_error_count": 0,
+      "nonempty_reasoning_count": 0,
+      "length_limited_output_count": 0,
+      "confusion_matrix": {
+        "rows": [
+          "not_depression",
+          "moderate",
+          "severe"
+        ],
+        "columns": [
+          "not_depression",
+          "moderate",
+          "severe",
+          "INVALID"
+        ],
+        "values": [
+          [
+            71,
+            16,
+            35,
+            0
+          ],
+          [
+            37,
+            31,
+            86,
+            0
+          ],
+          [
+            7,
+            5,
+            12,
+            0
+          ]
+        ]
+      },
+      "invalid_policy": "All records retained; failed/invalid predictions count as errors; macro over 3 real labels only",
+      "purpose": "candidate_evaluation_scope_defined_by_runner"
+    }
+  },
+  "selected_winner": {
+    "seed": 29,
+    "id": "g8_2"
+  },
+  "runs": [
+    {
+      "seed": 11,
+      "winner": {
+        "arm": "component_feedback",
+        "seed": 11,
+        "id": "g9_7",
+        "generation": 9,
+        "creation_order": 96,
+        "macro_f1": 0.4833637330901353,
+        "components": {
+          "task_definition": "Classify text labels by extracting the author's direct factual evidence and applying strict, mutually exclusive decision rules.",
+          "label_definition": {
+            "not_depression": "Texts containing only 1-2 lines on irrelevant topics, reflecting momentary present feelings, asking questions about any topic or medication, or seeking help for a friend's difficulties.",
+            "moderate": "Texts reflecting fluctuating feelings (low then better), showing partial immersion in situations (not completely immersed), or expressing hope for life.",
+            "severe": "Texts explicitly explaining the author's own history of suicide attempts or expressing more than one personal disorder condition."
+          },
+          "instruction": "Classify the text based on the author's direct personal experiences and state. First, filter out any mentions of suicide, disorders, or difficulties regarding third parties; these do not count toward classification. Then, apply these mutually exclusive rules in order: 1) severe: only if the author explicitly states a personal history of suicide attempts OR expresses more than one personal disorder condition. 2) moderate: if the author shows fluctuating feelings (worse then better), indicates partial immersion in situations, OR expresses hope for life. 3) not_depression: if the text contains only 1-2 lines on irrelevant topics, reflects momentary present feelings, asks general questions, or seeks help for a friend. Return only the selected label."
+        },
+        "combination_sha256": "04cc4ae77440e02efeba9b2a915b16ff45d0ec7457626eb06eae8f201cdf726f"
+      },
+      "generations": [
+        {
+          "generation": 0,
+          "best_macro_f1": 0.403698380760755,
+          "mean_macro_f1": 0.35995054509318447,
+          "incumbent_id": "g0_7",
+          "label_similarity": {
+            "not_depression": 1.0,
+            "moderate": 1.0,
+            "severe": 1.0
+          }
+        },
+        {
+          "generation": 1,
+          "best_macro_f1": 0.43801367714411193,
+          "mean_macro_f1": 0.38315870123372614,
+          "incumbent_id": "g1_9",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.208975187633878
+          }
+        },
+        {
+          "generation": 2,
+          "best_macro_f1": 0.43801367714411193,
+          "mean_macro_f1": 0.39577567672460007,
+          "incumbent_id": "g1_9",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.208975187633878
+          }
+        },
+        {
+          "generation": 3,
+          "best_macro_f1": 0.45143622107477527,
+          "mean_macro_f1": 0.41699610527137176,
+          "incumbent_id": "g3_1",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        },
+        {
+          "generation": 4,
+          "best_macro_f1": 0.46621623293858505,
+          "mean_macro_f1": 0.42930026306639296,
+          "incumbent_id": "g4_1",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        },
+        {
+          "generation": 5,
+          "best_macro_f1": 0.46621623293858505,
+          "mean_macro_f1": 0.43786650815511957,
+          "incumbent_id": "g4_1",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        },
+        {
+          "generation": 6,
+          "best_macro_f1": 0.46621623293858505,
+          "mean_macro_f1": 0.4460293338579879,
+          "incumbent_id": "g4_1",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        },
+        {
+          "generation": 7,
+          "best_macro_f1": 0.46621623293858505,
+          "mean_macro_f1": 0.4497365579851926,
+          "incumbent_id": "g4_1",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        },
+        {
+          "generation": 8,
+          "best_macro_f1": 0.46621623293858505,
+          "mean_macro_f1": 0.4568190426616724,
+          "incumbent_id": "g4_1",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        },
+        {
+          "generation": 9,
+          "best_macro_f1": 0.4833637330901353,
+          "mean_macro_f1": 0.4605231062983014,
+          "incumbent_id": "g9_7",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        },
+        {
+          "generation": 10,
+          "best_macro_f1": 0.4833637330901353,
+          "mean_macro_f1": 0.46064311288397713,
+          "incumbent_id": "g9_7",
+          "label_similarity": {
+            "not_depression": 0.17735170511054488,
+            "moderate": 0.10716546793531434,
+            "severe": 0.18392629820983097
+          }
+        }
+      ],
+      "confirmation": {
+        "n": 300,
+        "macro_f1": 0.4138423059108562,
+        "per_class": {
+          "not_depression": {
+            "precision": 0.6262626262626263,
+            "recall": 0.5081967213114754,
+            "f1": 0.5610859728506787,
+            "support": 122
+          },
+          "moderate": {
+            "precision": 0.6,
+            "recall": 0.38961038961038963,
+            "f1": 0.47244094488188976,
+            "support": 154
+          },
+          "severe": {
+            "precision": 0.12871287128712872,
+            "recall": 0.5416666666666666,
+            "f1": 0.208,
+            "support": 24
+          }
+        },
+        "invalid_output_count": 0,
+        "invalid_output_rate": 0.0,
+        "valid_output_coverage": 1.0,
+        "request_error_count": 0,
+        "nonempty_reasoning_count": 0,
+        "length_limited_output_count": 0,
+        "confusion_matrix": {
+          "rows": [
+            "not_depression",
+            "moderate",
+            "severe"
+          ],
+          "columns": [
+            "not_depression",
+            "moderate",
+            "severe",
+            "INVALID"
+          ],
+          "values": [
+            [
+              62,
+              34,
+              26,
+              0
+            ],
+            [
+              32,
+              60,
+              62,
+              0
+            ],
+            [
+              5,
+              6,
+              13,
+              0
+            ]
+          ]
+        },
+        "invalid_policy": "All records retained; failed/invalid predictions count as errors; macro over 3 real labels only",
+        "purpose": "candidate_evaluation_scope_defined_by_runner"
+      }
+    },
+    {
+      "seed": 29,
+      "winner": {
+        "arm": "component_feedback",
+        "seed": 29,
+        "id": "g8_2",
+        "generation": 8,
+        "creation_order": 81,
+        "macro_f1": 0.5053613053613054,
+        "components": {
+          "task_definition": "Classify text into depression severity categories based on content, distinguishing explicit severe indicators (suicide attempts, multiple disorders, active self-harm) from general emotional fluctuations and non-depression contexts.",
+          "label_definition": {
+            "not_depression": "Text reflects momentary feelings, irrelevant topics, questions about medication, or seeking help for a friend's difficulties.",
+            "moderate": "Text shows explicit fluctuating feelings, a lack of total immersion in situations, or active self-harm urges, provided no explicit suicide history or multiple disorder conditions are present.",
+            "severe": "Text expresses multiple concurrent disorder conditions or explicitly details a history of suicide attempts."
+          },
+          "instruction": "Classify the text into one of three depression severity categories based strictly on explicit content. First, check for severe indicators: classify as severe only if the text explicitly details a history of suicide attempts OR explicitly lists multiple concurrent disorder conditions (e.g., depression plus anxiety). Do not classify as severe based on metaphors, expressions like 'wish to die', or single severe symptoms. If no severe indicators are present, classify as moderate if the text shows explicit fluctuating feelings, a lack of total immersion in situations, or active self-harm urges. If none of the above apply, and the text reflects momentary feelings, irrelevant topics, questions about medication, or seeking help for a friend's difficulties, classify as not_depression. Truncated excerpts should be classified based only on the provided snippet. Output only the single label."
+        },
+        "combination_sha256": "d709dbd85da0b675373dfb5ce39cf78bd1b2f0fd797c3d0176029b4a8c20d137"
+      },
+      "generations": [
+        {
+          "generation": 0,
+          "best_macro_f1": 0.403698380760755,
+          "mean_macro_f1": 0.35995054509318447,
+          "incumbent_id": "g0_7",
+          "label_similarity": {
+            "not_depression": 1.0,
+            "moderate": 1.0,
+            "severe": 1.0
+          }
+        },
+        {
+          "generation": 1,
+          "best_macro_f1": 0.425040863027133,
+          "mean_macro_f1": 0.3797114910768936,
+          "incumbent_id": "g1_10",
+          "label_similarity": {
+            "not_depression": 0.19437502426424214,
+            "moderate": 0.10324878315098762,
+            "severe": 0.1772928701475519
+          }
+        },
+        {
+          "generation": 2,
+          "best_macro_f1": 0.425040863027133,
+          "mean_macro_f1": 0.39659033216364165,
+          "incumbent_id": "g1_10",
+          "label_similarity": {
+            "not_depression": 0.19437502426424214,
+            "moderate": 0.10324878315098762,
+            "severe": 0.1772928701475519
+          }
+        },
+        {
+          "generation": 3,
+          "best_macro_f1": 0.5046653796653796,
+          "mean_macro_f1": 0.4239632605348224,
+          "incumbent_id": "g3_2",
+          "label_similarity": {
+            "not_depression": 0.1744596439287962,
+            "moderate": 0.055087725143402544,
+            "severe": 0.11269429050092394
+          }
+        },
+        {
+          "generation": 4,
+          "best_macro_f1": 0.5046653796653796,
+          "mean_macro_f1": 0.4338627039408104,
+          "incumbent_id": "g3_2",
+          "label_similarity": {
+            "not_depression": 0.1744596439287962,
+            "moderate": 0.055087725143402544,
+            "severe": 0.11269429050092394
+          }
+        },
+        {
+          "generation": 5,
+          "best_macro_f1": 0.5046653796653796,
+          "mean_macro_f1": 0.44493762607247567,
+          "incumbent_id": "g3_2",
+          "label_similarity": {
+            "not_depression": 0.1744596439287962,
+            "moderate": 0.055087725143402544,
+            "severe": 0.11269429050092394
+          }
+        },
+        {
+          "generation": 6,
+          "best_macro_f1": 0.5046653796653796,
+          "mean_macro_f1": 0.46057224820240883,
+          "incumbent_id": "g3_2",
+          "label_similarity": {
+            "not_depression": 0.1744596439287962,
+            "moderate": 0.055087725143402544,
+            "severe": 0.11269429050092394
+          }
+        },
+        {
+          "generation": 7,
+          "best_macro_f1": 0.5046653796653796,
+          "mean_macro_f1": 0.4639180024826025,
+          "incumbent_id": "g3_2",
+          "label_similarity": {
+            "not_depression": 0.1744596439287962,
+            "moderate": 0.055087725143402544,
+            "severe": 0.11269429050092394
+          }
+        },
+        {
+          "generation": 8,
+          "best_macro_f1": 0.5053613053613054,
+          "mean_macro_f1": 0.4726333470965363,
+          "incumbent_id": "g8_2",
+          "label_similarity": {
+            "not_depression": 0.19437502426424214,
+            "moderate": 0.036577340650798984,
+            "severe": 0.15544844095704302
+          }
+        },
+        {
+          "generation": 9,
+          "best_macro_f1": 0.5053613053613054,
+          "mean_macro_f1": 0.4726333470965363,
+          "incumbent_id": "g8_2",
+          "label_similarity": {
+            "not_depression": 0.19437502426424214,
+            "moderate": 0.036577340650798984,
+            "severe": 0.15544844095704302
+          }
+        },
+        {
+          "generation": 10,
+          "best_macro_f1": 0.5053613053613054,
+          "mean_macro_f1": 0.4822127790490594,
+          "incumbent_id": "g8_2",
+          "label_similarity": {
+            "not_depression": 0.19437502426424214,
+            "moderate": 0.036577340650798984,
+            "severe": 0.15544844095704302
+          }
+        }
+      ],
+      "confirmation": {
+        "n": 300,
+        "macro_f1": 0.5232253627186377,
+        "per_class": {
+          "not_depression": {
+            "precision": 0.7272727272727273,
+            "recall": 0.45901639344262296,
+            "f1": 0.5628140703517588,
+            "support": 122
+          },
+          "moderate": {
+            "precision": 0.639344262295082,
+            "recall": 0.7597402597402597,
+            "f1": 0.6943620178041543,
+            "support": 154
+          },
+          "severe": {
+            "precision": 0.25,
+            "recall": 0.4166666666666667,
+            "f1": 0.3125,
+            "support": 24
+          }
+        },
+        "invalid_output_count": 0,
+        "invalid_output_rate": 0.0,
+        "valid_output_coverage": 1.0,
+        "request_error_count": 0,
+        "nonempty_reasoning_count": 0,
+        "length_limited_output_count": 0,
+        "confusion_matrix": {
+          "rows": [
+            "not_depression",
+            "moderate",
+            "severe"
+          ],
+          "columns": [
+            "not_depression",
+            "moderate",
+            "severe",
+            "INVALID"
+          ],
+          "values": [
+            [
+              56,
+              57,
+              9,
+              0
+            ],
+            [
+              16,
+              117,
+              21,
+              0
+            ],
+            [
+              5,
+              9,
+              10,
+              0
+            ]
+          ]
+        },
+        "invalid_policy": "All records retained; failed/invalid predictions count as errors; macro over 3 real labels only",
+        "purpose": "candidate_evaluation_scope_defined_by_runner"
+      }
+    },
+    {
+      "seed": 47,
+      "winner": {
+        "arm": "component_feedback",
+        "seed": 47,
+        "id": "g10_4",
+        "generation": 10,
+        "creation_order": 103,
+        "macro_f1": 0.48350877192982455,
+        "components": {
+          "task_definition": "Classify the severity of the author's depressive experiences by detecting explicit suicide attempts or confirmed co-occurring disorders for severe cases, while including active suicidal ideation for moderate cases, and excluding hypotheticals, denials, and discussions about others' difficulties.",
+          "label_definition": {
+            "not_depression": "Text reflects only brief irrelevant remarks, momentary feelings, ambivalence, questions about medication, or requests for help regarding a friend's difficulties; excludes poetic metaphors of death.",
+            "moderate": "Text shows fluctuating emotions, a sense of detachment, expressed hope for the future, or active suicidal ideation, but explicitly excludes dark thoughts involving a history of actual suicide attempts or confirmed multiple co-occurring disorders.",
+            "severe": "Text confirms a history of actual suicide attempts or details confirmed multiple co-occurring disorders, excluding mere ideation, daydreaming, or metaphorical expressions."
+          },
+          "instruction": "Classify the text based on the author's expressed depressive experiences. Exclude hypothetical scenarios, denied statements, and discussions about others' difficulties. Classify as 'not_depression' if the text contains only brief irrelevant remarks, momentary feelings, ambivalence, or requests for help regarding a friend's issues, ensuring poetic metaphors of death are ignored. Classify as 'moderate' if the text shows fluctuating emotions, a sense of detachment, expressed hope for the future, or active suicidal ideation without any history of actual attempts. Classify as 'severe' only if the text explicitly confirms a history of actual suicide attempts or details confirmed multiple co-occurring disorders."
+        },
+        "combination_sha256": "fc7af91b04629ef6108b176164fbf8e65db0dcb44398f550536316ad6bd8214c"
+      },
+      "generations": [
+        {
+          "generation": 0,
+          "best_macro_f1": 0.403698380760755,
+          "mean_macro_f1": 0.35995054509318447,
+          "incumbent_id": "g0_7",
+          "label_similarity": {
+            "not_depression": 1.0,
+            "moderate": 1.0,
+            "severe": 1.0
+          }
+        },
+        {
+          "generation": 1,
+          "best_macro_f1": 0.4260170305734328,
+          "mean_macro_f1": 0.37990119301790304,
+          "incumbent_id": "g1_10",
+          "label_similarity": {
+            "not_depression": 0.2480249967701016,
+            "moderate": 0.27259900881763555,
+            "severe": 0.24406548373043901
+          }
+        },
+        {
+          "generation": 2,
+          "best_macro_f1": 0.4260170305734328,
+          "mean_macro_f1": 0.3946901200526055,
+          "incumbent_id": "g1_10",
+          "label_similarity": {
+            "not_depression": 0.2480249967701016,
+            "moderate": 0.27259900881763555,
+            "severe": 0.24406548373043901
+          }
+        },
+        {
+          "generation": 3,
+          "best_macro_f1": 0.4260170305734328,
+          "mean_macro_f1": 0.4041726722155937,
+          "incumbent_id": "g1_10",
+          "label_similarity": {
+            "not_depression": 0.2480249967701016,
+            "moderate": 0.27259900881763555,
+            "severe": 0.24406548373043901
+          }
+        },
+        {
+          "generation": 4,
+          "best_macro_f1": 0.4260170305734328,
+          "mean_macro_f1": 0.410516131825725,
+          "incumbent_id": "g1_10",
+          "label_similarity": {
+            "not_depression": 0.2480249967701016,
+            "moderate": 0.27259900881763555,
+            "severe": 0.24406548373043901
+          }
+        },
+        {
+          "generation": 5,
+          "best_macro_f1": 0.43825618825618823,
+          "mean_macro_f1": 0.41801473185010873,
+          "incumbent_id": "g5_2",
+          "label_similarity": {
+            "not_depression": 0.12887524336228018,
+            "moderate": 0.1291818563793723,
+            "severe": 0.07243923049617118
+          }
+        },
+        {
+          "generation": 6,
+          "best_macro_f1": 0.43825618825618823,
+          "mean_macro_f1": 0.41965067702577663,
+          "incumbent_id": "g5_2",
+          "label_similarity": {
+            "not_depression": 0.12887524336228018,
+            "moderate": 0.1291818563793723,
+            "severe": 0.07243923049617118
+          }
+        },
+        {
+          "generation": 7,
+          "best_macro_f1": 0.4447872803833309,
+          "mean_macro_f1": 0.4252257226516553,
+          "incumbent_id": "g7_4",
+          "label_similarity": {
+            "not_depression": 0.12887524336228018,
+            "moderate": 0.1291818563793723,
+            "severe": 0.07243923049617118
+          }
+        },
+        {
+          "generation": 8,
+          "best_macro_f1": 0.4809634809634809,
+          "mean_macro_f1": 0.4354472997644604,
+          "incumbent_id": "g8_1",
+          "label_similarity": {
+            "not_depression": 0.12887524336228018,
+            "moderate": 0.12100959528233923,
+            "severe": 0.07061005326787018
+          }
+        },
+        {
+          "generation": 9,
+          "best_macro_f1": 0.4809634809634809,
+          "mean_macro_f1": 0.43833589799626943,
+          "incumbent_id": "g8_1",
+          "label_similarity": {
+            "not_depression": 0.12887524336228018,
+            "moderate": 0.12100959528233923,
+            "severe": 0.07061005326787018
+          }
+        },
+        {
+          "generation": 10,
+          "best_macro_f1": 0.48350877192982455,
+          "mean_macro_f1": 0.4510874153049099,
+          "incumbent_id": "g10_4",
+          "label_similarity": {
+            "not_depression": 0.12512043883515322,
+            "moderate": 0.03914851564498112,
+            "severe": 0.07031549455299324
+          }
+        }
+      ],
+      "confirmation": {
+        "n": 300,
+        "macro_f1": 0.5012284334023465,
+        "per_class": {
+          "not_depression": {
+            "precision": 0.6296296296296297,
+            "recall": 0.5573770491803278,
+            "f1": 0.591304347826087,
+            "support": 122
+          },
+          "moderate": {
+            "precision": 0.6438356164383562,
+            "recall": 0.6103896103896104,
+            "f1": 0.6266666666666667,
+            "support": 154
+          },
+          "severe": {
+            "precision": 0.21739130434782608,
+            "recall": 0.4166666666666667,
+            "f1": 0.2857142857142857,
+            "support": 24
+          }
+        },
+        "invalid_output_count": 0,
+        "invalid_output_rate": 0.0,
+        "valid_output_coverage": 1.0,
+        "request_error_count": 0,
+        "nonempty_reasoning_count": 0,
+        "length_limited_output_count": 0,
+        "confusion_matrix": {
+          "rows": [
+            "not_depression",
+            "moderate",
+            "severe"
+          ],
+          "columns": [
+            "not_depression",
+            "moderate",
+            "severe",
+            "INVALID"
+          ],
+          "values": [
+            [
+              68,
+              43,
+              11,
+              0
+            ],
+            [
+              35,
+              94,
+              25,
+              0
+            ],
+            [
+              5,
+              9,
+              10,
+              0
+            ]
+          ]
+        },
+        "invalid_policy": "All records retained; failed/invalid predictions count as errors; macro over 3 real labels only",
+        "purpose": "candidate_evaluation_scope_defined_by_runner"
+      }
+    }
+  ],
+  "generations": [
+    {
+      "generation": 0,
+      "best_macro_f1": 0.403698380760755,
+      "mean_macro_f1": 0.3599505450931845,
+      "label_similarity": {
+        "not_depression": 1.0,
+        "moderate": 1.0,
+        "severe": 1.0
+      }
+    },
+    {
+      "generation": 1,
+      "best_macro_f1": 0.4296905235815593,
+      "mean_macro_f1": 0.38092379510950763,
+      "label_similarity": {
+        "not_depression": 0.20658390871496288,
+        "moderate": 0.16100441996797918,
+        "severe": 0.2101111805039563
+      }
+    },
+    {
+      "generation": 2,
+      "best_macro_f1": 0.4296905235815593,
+      "mean_macro_f1": 0.3956853763136157,
+      "label_similarity": {
+        "not_depression": 0.20658390871496288,
+        "moderate": 0.16100441996797918,
+        "severe": 0.2101111805039563
+      }
+    },
+    {
+      "generation": 3,
+      "best_macro_f1": 0.4607062104378626,
+      "mean_macro_f1": 0.41504401267392926,
+      "label_similarity": {
+        "not_depression": 0.19994544860314756,
+        "moderate": 0.1449507339654508,
+        "severe": 0.1802286908137313
+      }
+    },
+    {
+      "generation": 4,
+      "best_macro_f1": 0.46563288105913253,
+      "mean_macro_f1": 0.4245596996109761,
+      "label_similarity": {
+        "not_depression": 0.19994544860314756,
+        "moderate": 0.1449507339654508,
+        "severe": 0.1802286908137313
+      }
+    },
+    {
+      "generation": 5,
+      "best_macro_f1": 0.46971260028671763,
+      "mean_macro_f1": 0.433606288692568,
+      "label_similarity": {
+        "not_depression": 0.16022886413387374,
+        "moderate": 0.09714501648602973,
+        "severe": 0.12301993973564203
+      }
+    },
+    {
+      "generation": 6,
+      "best_macro_f1": 0.46971260028671763,
+      "mean_macro_f1": 0.4420840863620578,
+      "label_similarity": {
+        "not_depression": 0.16022886413387374,
+        "moderate": 0.09714501648602973,
+        "severe": 0.12301993973564203
+      }
+    },
+    {
+      "generation": 7,
+      "best_macro_f1": 0.4718896309957652,
+      "mean_macro_f1": 0.44629342770648345,
+      "label_similarity": {
+        "not_depression": 0.16022886413387374,
+        "moderate": 0.09714501648602973,
+        "severe": 0.12301993973564203
+      }
+    },
+    {
+      "generation": 8,
+      "best_macro_f1": 0.4841803397544571,
+      "mean_macro_f1": 0.454966563174223,
+      "label_similarity": {
+        "not_depression": 0.16686732424568906,
+        "moderate": 0.08825080128948419,
+        "severe": 0.13666159747824805
+      }
+    },
+    {
+      "generation": 9,
+      "best_macro_f1": 0.4898961731383072,
+      "mean_macro_f1": 0.4571641171303691,
+      "label_similarity": {
+        "not_depression": 0.16686732424568906,
+        "moderate": 0.08825080128948419,
+        "severe": 0.13666159747824805
+      }
+    },
+    {
+      "generation": 10,
+      "best_macro_f1": 0.49074460346042176,
+      "mean_macro_f1": 0.46464776907931543,
+      "label_similarity": {
+        "not_depression": 0.16561572273664674,
+        "moderate": 0.06096377474369815,
+        "severe": 0.13656341123995575
+      }
+    }
+  ],
+  "mean_winner_confirmation_macro_f1": 0.47943203401061346,
+  "mean_winner_confirmation_class_f1": {
+    "not_depression": 0.5717347970095082,
+    "moderate": 0.597823209784237,
+    "severe": 0.2687380952380952
+  }
+}

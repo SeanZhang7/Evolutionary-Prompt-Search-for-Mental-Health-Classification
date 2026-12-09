@@ -16,10 +16,11 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from experiment import feedback, matched_report, search
-from experiment.evaluation import Evaluation
-from experiment.matched_diversity import Diversity, METRICS
-from experiment.matched_operators import Proposer, EXCERPT_TOKENS
+from scripts.matched import feedback, matched_report, search
+from scripts.matched.protocol_paths import checkpoint_source_hashes
+from scripts.matched.evaluation import Evaluation
+from scripts.matched.matched_diversity import Diversity, METRICS
+from scripts.matched.matched_operators import Proposer, EXCERPT_TOKENS
 from scripts import component_ga, component_prompts as cp, depsign_evaluator as ev, qwen_client, run_ga
 
 MODES = ("binary", "three_class")
@@ -143,13 +144,18 @@ class Study:
                                  "idf_documents": POPULATION*3, "prediction_fraction_in_mixtures": 0.5},
                         classification_receipts="ordered predictions on the frozen split")
         files = [*sources.values(), *operator_paths.values(), ROOT / "configs/experiment_v1.json",
-                 *[ROOT / "experiment" / f for f in ("matched_search.py", "matched_operators.py", "matched_diversity.py",
+                 ROOT / "scripts/matched_search.py",
+                 *[ROOT / "scripts/matched" / f for f in ("matched_operators.py", "matched_diversity.py",
                                                        "feedback.py", "confirm.py", "matched_report.py")],
                  *[ROOT / "scripts" / f for f in ("component_ga.py", "component_prompts.py", "multiobjective.py",
                                                      "prompt_similarity.py", "run_depsign_pipeline_smoke.py")]]
         protocol["source_hashes"].update({str(p.relative_to(ROOT)): ev.digest(p.read_bytes()) for p in files})
+        protocol_file = self.directory / "protocol.json"
+        if protocol_file.exists():
+            protocol["source_hashes"] = checkpoint_source_hashes(
+                protocol["source_hashes"], search.read(protocol_file)["source_hashes"])
         protocol["protocol_hash"] = search.key(protocol)
-        pin(self.directory / "protocol.json", protocol)
+        pin(protocol_file, protocol)
         self.protocol = protocol
 
     def preflight(self):

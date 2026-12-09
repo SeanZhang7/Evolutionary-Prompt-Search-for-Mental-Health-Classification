@@ -15,7 +15,7 @@
 /data/processed/depsign/dev_100.manifest.json
 /data/processed/depsign/dev_100.tsv
 /data/processed/depsign/dev_clean.tsv
-
+/data/processed/depsign/confirmation_300.tsv
 # processed data for dreaddit
 /data/processed/dreaddit/ga_runs
 /data/processed/dreaddit/dre_dev_100.manifest.json
@@ -28,14 +28,13 @@
 
 # logs
 /docs
+report/
+FINAL_PROJECT_REPORT_DRAFT.md
+
 
 # local testing
 /tests
-/experiment/*
-!/experiment/matched_*.py
-!/experiment/test_matched_*.py
-!/experiment/matched_narval.sbatch
-!/experiment/submit_matched.sh
+/experiment/
 
 # LLM
 /LLM

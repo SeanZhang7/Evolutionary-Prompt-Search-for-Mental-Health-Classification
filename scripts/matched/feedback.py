@@ -16,10 +16,10 @@ import random
 import sys
 from types import SimpleNamespace
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from experiment import confirm, operators, search
-from experiment.evaluation import Evaluation, ev
+from scripts.matched import confirm, operators, search
+from scripts.matched.evaluation import Evaluation, ev
 from scripts import qwen_client
 
 
@@ -58,7 +58,7 @@ def build_protocol(primary):
                   survivor_policy="Parents and all unique valid children, descending macro-F1 then creation order",
                   confirmation_comparators=["G0", "elite"],
                   source_hashes={name: ev.digest((ROOT / name).read_bytes()) for name in
-                                 ("experiment/feedback.py", "experiment/confirm.py")})
+                                 ("scripts/matched/feedback.py", "scripts/matched/confirm.py")})
     return {**result, "protocol_hash": search.key(result)}
 
 
